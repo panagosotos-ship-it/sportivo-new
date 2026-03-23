@@ -1,0 +1,1423 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: Sportivo API - Greek sports venue booking platform
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication
+  - name: venues
+    description: Venue discovery and management
+  - name: courts
+    description: Court management
+  - name: bookings
+    description: Booking management
+  - name: games
+    description: Open games social feature
+  - name: reviews
+    description: Venue reviews
+  - name: favorites
+    description: Favorite venues
+  - name: cities
+    description: Cities and areas
+  - name: users
+    description: User management
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /cities:
+    get:
+      operationId: getCities
+      tags: [cities]
+      summary: Get all cities
+      responses:
+        "200":
+          description: List of cities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/City"
+
+  /venues:
+    get:
+      operationId: getVenues
+      tags: [venues]
+      summary: Search and browse venues
+      parameters:
+        - name: sport
+          in: query
+          schema:
+            $ref: "#/components/schemas/SportType"
+        - name: cityId
+          in: query
+          schema:
+            type: integer
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+        - name: isIndoor
+          in: query
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 12
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [rating, newest]
+            default: rating
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Venues list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VenueListResponse"
+
+  /venues/featured:
+    get:
+      operationId: getFeaturedVenues
+      tags: [venues]
+      summary: Get featured venues for home page
+      responses:
+        "200":
+          description: Featured venues
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VenueSummary"
+
+  /venues/{slug}:
+    get:
+      operationId: getVenueBySlug
+      tags: [venues]
+      summary: Get venue detail
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Venue detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VenueDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /venues/{venueId}/reviews:
+    get:
+      operationId: getVenueReviews
+      tags: [reviews]
+      summary: Get reviews for a venue
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reviews list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Create a review
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewRequest"
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /courts/{courtId}/availability:
+    get:
+      operationId: getCourtAvailability
+      tags: [courts]
+      summary: Get court availability for a date
+      parameters:
+        - name: courtId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Available time slots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilityResponse"
+
+  /bookings:
+    get:
+      operationId: getUserBookings
+      tags: [bookings]
+      summary: Get user's bookings
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [upcoming, past, cancelled]
+      responses:
+        "200":
+          description: User bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Create a booking
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingRequest"
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{bookingId}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get booking detail
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{bookingId}/cancel:
+    post:
+      operationId: cancelBooking
+      tags: [bookings]
+      summary: Cancel a booking
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /games:
+    get:
+      operationId: getOpenGames
+      tags: [games]
+      summary: Browse open games
+      parameters:
+        - name: sport
+          in: query
+          schema:
+            $ref: "#/components/schemas/SportType"
+        - name: cityId
+          in: query
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Open games list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenGamesListResponse"
+    post:
+      operationId: createOpenGame
+      tags: [games]
+      summary: Create an open game
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOpenGameRequest"
+      responses:
+        "201":
+          description: Game created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenGame"
+
+  /games/{gameId}:
+    get:
+      operationId: getOpenGame
+      tags: [games]
+      summary: Get open game detail
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Open game detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenGame"
+
+  /games/{gameId}/join:
+    post:
+      operationId: joinOpenGame
+      tags: [games]
+      summary: Join an open game
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Joined game
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenGame"
+
+  /games/{gameId}/leave:
+    post:
+      operationId: leaveOpenGame
+      tags: [games]
+      summary: Leave an open game
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Left game
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenGame"
+
+  /favorites:
+    get:
+      operationId: getFavorites
+      tags: [favorites]
+      summary: Get user's favorite venues
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Favorite venues
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VenueSummary"
+
+  /favorites/{venueId}:
+    post:
+      operationId: addFavorite
+      tags: [favorites]
+      summary: Add venue to favorites
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Added to favorites
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+    delete:
+      operationId: removeFavorite
+      tags: [favorites]
+      summary: Remove venue from favorites
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Removed from favorites
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /owner/venues:
+    get:
+      operationId: getOwnerVenues
+      tags: [venues]
+      summary: Get owner's venues
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Owner venues
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VenueDetail"
+    post:
+      operationId: createVenue
+      tags: [venues]
+      summary: Create a venue
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVenueRequest"
+      responses:
+        "201":
+          description: Venue created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VenueDetail"
+
+  /owner/venues/{venueId}:
+    put:
+      operationId: updateVenue
+      tags: [venues]
+      summary: Update a venue
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVenueRequest"
+      responses:
+        "200":
+          description: Venue updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VenueDetail"
+
+  /owner/venues/{venueId}/courts:
+    post:
+      operationId: createCourt
+      tags: [courts]
+      summary: Add a court to a venue
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCourtRequest"
+      responses:
+        "201":
+          description: Court created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Court"
+
+  /owner/bookings:
+    get:
+      operationId: getOwnerBookings
+      tags: [bookings]
+      summary: Get all bookings for owner's venues
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Owner bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+
+  /owner/dashboard:
+    get:
+      operationId: getOwnerDashboard
+      tags: [venues]
+      summary: Get owner dashboard stats
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerDashboard"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    SportType:
+      type: string
+      enum:
+        - FOOTBALL_5X5
+        - FOOTBALL_7X7
+        - FOOTBALL_11X11
+        - TENNIS
+        - PADEL
+        - BASKETBALL
+
+    SurfaceType:
+      type: string
+      enum:
+        - ARTIFICIAL_GRASS
+        - NATURAL_GRASS
+        - CLAY
+        - HARD_COURT
+        - SYNTHETIC
+        - PARQUET
+        - CONCRETE
+
+    SkillLevel:
+      type: string
+      enum:
+        - BEGINNER
+        - INTERMEDIATE
+        - ADVANCED
+        - PRO
+        - ANY
+
+    GenderPreference:
+      type: string
+      enum:
+        - MIXED
+        - MALE_ONLY
+        - FEMALE_ONLY
+
+    GameStatus:
+      type: string
+      enum:
+        - OPEN
+        - FULL
+        - CONFIRMED
+        - CANCELLED
+        - COMPLETED
+
+    BookingStatus:
+      type: string
+      enum:
+        - PENDING
+        - CONFIRMED
+        - CANCELLED
+        - COMPLETED
+        - EXPIRED
+
+    VenueStatus:
+      type: string
+      enum:
+        - DRAFT
+        - PENDING_REVIEW
+        - ACTIVE
+        - SUSPENDED
+        - CLOSED
+
+    UserRole:
+      type: string
+      enum:
+        - USER
+        - OWNER
+        - ADMIN
+
+    RegisterRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        phone:
+          type: string
+        role:
+          $ref: "#/components/schemas/UserRole"
+      required:
+        - firstName
+        - lastName
+        - email
+        - password
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - token
+        - user
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        role:
+          $ref: "#/components/schemas/UserRole"
+        image:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - email
+        - firstName
+        - lastName
+        - name
+        - role
+        - createdAt
+
+    City:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        nameEn:
+          type: string
+      required:
+        - id
+        - name
+        - slug
+        - nameEn
+
+    VenueImage:
+      type: object
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+        isPrimary:
+          type: boolean
+        alt:
+          type: string
+      required:
+        - id
+        - url
+        - isPrimary
+
+    VenueSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        status:
+          $ref: "#/components/schemas/VenueStatus"
+        avgRating:
+          type: number
+        reviewCount:
+          type: integer
+        minPrice:
+          type: number
+        sports:
+          type: array
+          items:
+            $ref: "#/components/schemas/SportType"
+        primaryImage:
+          type: string
+        isFavorited:
+          type: boolean
+      required:
+        - id
+        - slug
+        - name
+        - address
+        - city
+        - status
+        - avgRating
+        - reviewCount
+        - sports
+
+    Court:
+      type: object
+      properties:
+        id:
+          type: integer
+        venueId:
+          type: integer
+        name:
+          type: string
+        sport:
+          $ref: "#/components/schemas/SportType"
+        surface:
+          $ref: "#/components/schemas/SurfaceType"
+        isIndoor:
+          type: boolean
+        isActive:
+          type: boolean
+        minPrice:
+          type: number
+        amenities:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - venueId
+        - name
+        - sport
+        - surface
+        - isIndoor
+        - isActive
+
+    VenueDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        address:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        phone:
+          type: string
+        website:
+          type: string
+        status:
+          $ref: "#/components/schemas/VenueStatus"
+        avgRating:
+          type: number
+        reviewCount:
+          type: integer
+        sports:
+          type: array
+          items:
+            $ref: "#/components/schemas/SportType"
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/VenueImage"
+        courts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Court"
+        city:
+          type: string
+        cityId:
+          type: integer
+        ownerId:
+          type: integer
+        ownerName:
+          type: string
+        isFavorited:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - slug
+        - name
+        - address
+        - city
+        - status
+        - avgRating
+        - reviewCount
+        - sports
+        - images
+        - courts
+        - createdAt
+
+    VenueListResponse:
+      type: object
+      properties:
+        venues:
+          type: array
+          items:
+            $ref: "#/components/schemas/VenueSummary"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - venues
+        - total
+        - page
+        - totalPages
+
+    TimeSlot:
+      type: object
+      properties:
+        startTime:
+          type: string
+        endTime:
+          type: string
+        available:
+          type: boolean
+        price:
+          type: number
+        durationMinutes:
+          type: integer
+      required:
+        - startTime
+        - endTime
+        - available
+        - price
+        - durationMinutes
+
+    AvailabilityResponse:
+      type: object
+      properties:
+        date:
+          type: string
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimeSlot"
+        court:
+          $ref: "#/components/schemas/Court"
+      required:
+        - date
+        - slots
+        - court
+
+    CreateBookingRequest:
+      type: object
+      properties:
+        courtId:
+          type: integer
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+        endTime:
+          type: string
+        notes:
+          type: string
+      required:
+        - courtId
+        - date
+        - startTime
+        - endTime
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        courtId:
+          type: integer
+        courtName:
+          type: string
+        venueName:
+          type: string
+        venueSlug:
+          type: string
+        venueImage:
+          type: string
+        sport:
+          $ref: "#/components/schemas/SportType"
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+        status:
+          $ref: "#/components/schemas/BookingStatus"
+        totalPrice:
+          type: number
+        platformFee:
+          type: number
+        notes:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - courtId
+        - courtName
+        - venueName
+        - venueSlug
+        - sport
+        - startTime
+        - endTime
+        - durationMinutes
+        - status
+        - totalPrice
+        - platformFee
+        - createdAt
+
+    Review:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        venueId:
+          type: integer
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        title:
+          type: string
+        body:
+          type: string
+        isVerified:
+          type: boolean
+        userName:
+          type: string
+        userImage:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - venueId
+        - rating
+        - isVerified
+        - userName
+        - createdAt
+
+    CreateReviewRequest:
+      type: object
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        title:
+          type: string
+        body:
+          type: string
+      required:
+        - rating
+
+    OpenGamePlayer:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: string
+        userImage:
+          type: string
+        status:
+          type: string
+          enum: [JOINED, WAITLISTED, CANCELLED, REFUNDED]
+        joinedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - userName
+        - status
+        - joinedAt
+
+    OpenGame:
+      type: object
+      properties:
+        id:
+          type: integer
+        organizerId:
+          type: integer
+        organizerName:
+          type: string
+        organizerImage:
+          type: string
+        sport:
+          $ref: "#/components/schemas/SportType"
+        venueName:
+          type: string
+        venueSlug:
+          type: string
+        venueImage:
+          type: string
+        venueAddress:
+          type: string
+        cityName:
+          type: string
+        courtName:
+          type: string
+        maxPlayers:
+          type: integer
+        minPlayers:
+          type: integer
+        currentPlayers:
+          type: integer
+        skillLevel:
+          $ref: "#/components/schemas/SkillLevel"
+        genderPreference:
+          $ref: "#/components/schemas/GenderPreference"
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/GameStatus"
+        pricePerPlayer:
+          type: number
+        isPublic:
+          type: boolean
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        players:
+          type: array
+          items:
+            $ref: "#/components/schemas/OpenGamePlayer"
+        myStatus:
+          type: string
+          enum: [JOINED, WAITLISTED, NONE, ORGANIZER]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - organizerId
+        - organizerName
+        - sport
+        - venueName
+        - venueSlug
+        - maxPlayers
+        - minPlayers
+        - currentPlayers
+        - skillLevel
+        - genderPreference
+        - status
+        - pricePerPlayer
+        - isPublic
+        - startTime
+        - endTime
+        - players
+        - myStatus
+        - createdAt
+
+    OpenGamesListResponse:
+      type: object
+      properties:
+        games:
+          type: array
+          items:
+            $ref: "#/components/schemas/OpenGame"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - games
+        - total
+        - page
+        - totalPages
+
+    CreateOpenGameRequest:
+      type: object
+      properties:
+        venueId:
+          type: integer
+        courtId:
+          type: integer
+        sport:
+          $ref: "#/components/schemas/SportType"
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        maxPlayers:
+          type: integer
+        minPlayers:
+          type: integer
+        skillLevel:
+          $ref: "#/components/schemas/SkillLevel"
+        genderPreference:
+          $ref: "#/components/schemas/GenderPreference"
+        description:
+          type: string
+        isPublic:
+          type: boolean
+      required:
+        - venueId
+        - courtId
+        - sport
+        - startTime
+        - endTime
+        - maxPlayers
+        - minPlayers
+        - skillLevel
+        - genderPreference
+
+    CreateVenueRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        address:
+          type: string
+        cityId:
+          type: integer
+        phone:
+          type: string
+        website:
+          type: string
+        sports:
+          type: array
+          items:
+            $ref: "#/components/schemas/SportType"
+      required:
+        - name
+        - address
+        - cityId
+        - sports
+
+    CreateCourtRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        sport:
+          $ref: "#/components/schemas/SportType"
+        surface:
+          $ref: "#/components/schemas/SurfaceType"
+        isIndoor:
+          type: boolean
+        amenities:
+          type: array
+          items:
+            type: string
+      required:
+        - name
+        - sport
+        - surface
+        - isIndoor
+
+    OwnerDashboard:
+      type: object
+      properties:
+        totalVenues:
+          type: integer
+        totalCourts:
+          type: integer
+        bookingsThisMonth:
+          type: integer
+        revenueThisMonth:
+          type: number
+        avgRating:
+          type: number
+        recentBookings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Booking"
+      required:
+        - totalVenues
+        - totalCourts
+        - bookingsThisMonth
+        - revenueThisMonth
+        - avgRating
+        - recentBookings
